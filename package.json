@@ -1,0 +1,21 @@
+{
+  "name": "fanren-qingyuan-sword",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "《凡人修仙传：青元剑诀》3D 修仙动作游戏（Three.js WebGPU / TSL）",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  }
+}
