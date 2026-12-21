@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { scultaAssets } from '../assets/ScultaAssetLibrary';
 import {
   getTerrainHeight,
   getTerrainNormal,
@@ -23,7 +24,7 @@ export interface TerrainBuildResult {
 }
 
 /**
- * 构建连续 320x320 仙侠山谷地形、青石山道踏板、碧波灵潭水面与高山悬崖飞瀑
+ * 构建连续 320x320 仙侠山谷地形、Sculta 青石山道踏板、碧波灵潭水面与高山悬崖飞瀑
  */
 export function buildTerrainAndWater(uniforms: WorldShaderUniforms): TerrainBuildResult {
   const group = new THREE.Group();
@@ -60,7 +61,7 @@ export function buildTerrainAndWater(uniforms: WorldShaderUniforms): TerrainBuil
   terrainMesh.castShadow = true;
   group.add(terrainMesh);
 
-  // 2. 四区域连通青石山道与玉阶（InstancedMesh 贴合地形法线）
+  // 2. 四区域连通青石山道与玉阶（Sculta 倒角八角踏板 + InstancedMesh 贴合地形法线）
   const stonesData: Array<{ x: number; y: number; z: number; yaw: number; scaleX: number; scaleZ: number }> = [];
   for (const seg of ROAD_SEGMENTS) {
     const dx = seg.bx - seg.ax;
@@ -87,11 +88,12 @@ export function buildTerrainAndWater(uniforms: WorldShaderUniforms): TerrainBuil
     }
   }
 
-  const slabGeo = new THREE.BoxGeometry(1, 0.24, 1);
+  const slabGeo = scultaAssets.getMergedGeometry('stepping_stone');
   const slabMat = new THREE.MeshStandardNodeMaterial({
     color: '#9db1ac',
     roughness: 0.72,
     metalness: 0.08,
+    vertexColors: slabGeo.hasAttribute('color'),
   });
   const slabInstanced = new THREE.InstancedMesh(slabGeo, slabMat, stonesData.length);
   slabInstanced.name = 'MountainPathSteppingStones';
@@ -133,11 +135,10 @@ export function buildTerrainAndWater(uniforms: WorldShaderUniforms): TerrainBuil
   const fallHeight = cliffTopY - WATER_LEVEL + 1.2;
 
   const waterfallGeo = new THREE.PlaneGeometry(7.2, fallHeight, 12, 24);
-  // 轻微向前拱起形成自然抛物水帘
   const wfPos = waterfallGeo.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < wfPos.count; i++) {
     const vy = wfPos.getY(i);
-    const normT = (vy + fallHeight * 0.5) / fallHeight; // 0(底) -> 1(顶)
+    const normT = (vy + fallHeight * 0.5) / fallHeight;
     const curveZ = Math.sin(normT * Math.PI) * 1.15 - normT * 2.2;
     wfPos.setZ(i, curveZ);
   }
@@ -171,22 +172,16 @@ export function buildTerrainAndWater(uniforms: WorldShaderUniforms): TerrainBuil
     mistRings.push(mist);
   }
 
-  // 瀑布崖口灵泉石檐
-  const spoutMat = new THREE.MeshStandardNodeMaterial({
-    color: '#3c5056',
-    roughness: 0.85,
-    metalness: 0.05,
-  });
-  const spoutRockA = new THREE.Mesh(new THREE.DodecahedronGeometry(3.4, 1), spoutMat);
+  // 瀑布崖口灵泉石檐（Sculta 分层苔岩）
+  const spoutRockA = scultaAssets.clone('cliff_spout_rock', { castShadow: true, receiveShadow: true });
   spoutRockA.position.set(67.2, cliffTopY - 0.8, -24.2);
   spoutRockA.scale.set(1.2, 0.85, 1.1);
-  spoutRockA.castShadow = true;
   group.add(spoutRockA);
 
-  const spoutRockB = new THREE.Mesh(new THREE.DodecahedronGeometry(3.1, 1), spoutMat);
+  const spoutRockB = scultaAssets.clone('cliff_spout_rock', { castShadow: true, receiveShadow: true });
   spoutRockB.position.set(66.4, cliffTopY - 1.1, -17.0);
   spoutRockB.scale.set(1.1, 0.9, 1.3);
-  spoutRockB.castShadow = true;
+  spoutRockB.rotation.y = 2.1;
   group.add(spoutRockB);
 
   return {

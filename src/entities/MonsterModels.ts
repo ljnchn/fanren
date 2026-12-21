@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { scultaAssets } from '../assets/ScultaAssetLibrary';
 import {
   abs,
   cameraPosition,
@@ -1843,25 +1844,7 @@ export function buildBloodPuppetModel(): MonsterModelRig {
   const innerBloodHalo = new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.028, 6, 28), bloodEnergyMat);
   haloGroup.add(innerBloodHalo);
 
-  // 6. 双悬浮重甲手臂 + 弧形发光血煞巨刃（ExtrudeGeometry 雕花宽弯刃）
-  const bladeShape = new THREE.Shape();
-  bladeShape.moveTo(0, 0);
-  bladeShape.quadraticCurveTo(0.18, 0.42, 0.14, 0.98);
-  bladeShape.quadraticCurveTo(0.08, 1.38, -0.18, 1.62); // 锋利弧弯刃尖
-  bladeShape.quadraticCurveTo(-0.08, 1.12, -0.06, 0.56);
-  bladeShape.lineTo(-0.08, 0.12);
-  bladeShape.closePath();
-
-  const bladeGeo = new THREE.ExtrudeGeometry(bladeShape, {
-    depth: 0.04,
-    bevelEnabled: true,
-    bevelThickness: 0.018,
-    bevelSize: 0.016,
-    bevelSegments: 1,
-    curveSegments: 6,
-  });
-  bladeGeo.translate(0, 0, -0.02);
-
+  // 6. 双悬浮重甲手臂 + 弧形发光血煞巨刃（Sculta 参数化模型）
   const armPivots: THREE.Group[] = [];
   for (const side of chestLeftRight) {
     const armPivot = new THREE.Group();
@@ -1882,25 +1865,24 @@ export function buildBloodPuppetModel(): MonsterModelRig {
     gauntlet.rotation.x = -0.35;
     armPivot.add(gauntlet);
 
-    // 弧形血煞巨刃（带青铜护手）
+    // 弧形血煞巨刃（Sculta 雕花宽弯刃 + 青铜翼护手 + 玄铁加强脊骨）
     const weaponGroup = new THREE.Group();
     weaponGroup.position.set(side * 0.04, -0.78, -0.28);
     weaponGroup.rotation.set(-Math.PI * 0.44, side * 0.12, side * 0.1);
     armPivot.add(weaponGroup);
 
-    const guard = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.075, 0.1), bronzeMat);
-    weaponGroup.add(guard);
-
-    const bladeMesh = new THREE.Mesh(bladeGeo, bloodEnergyMat);
+    const bladeModel = scultaAssets.clone('item_puppet_blade', {
+      castShadow: true,
+      materialOverrides: {
+        puppet_blade_edge: bloodEnergyMat,
+        puppet_blade_iron: ironMat,
+        puppet_guard_bronze: bronzeMat,
+      },
+    });
     if (side < 0) {
-      bladeMesh.rotation.y = Math.PI;
+      bladeModel.rotation.y = Math.PI;
     }
-    weaponGroup.add(bladeMesh);
-
-    // 剑脊玄铁加固骨
-    const bladeSpine = new THREE.Mesh(new THREE.BoxGeometry(0.055, 1.02, 0.075), ironMat);
-    bladeSpine.position.set(-side * 0.03, 0.52, 0);
-    weaponGroup.add(bladeSpine);
+    weaponGroup.add(bladeModel);
 
     armPivots.push(armPivot);
   }

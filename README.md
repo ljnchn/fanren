@@ -58,13 +58,18 @@
 # 1. 安装依赖
 npm install
 
-# 2. 启动开发服务器（默认 http://localhost:5173）
+# 2. 编译全套 Sculta 参数化 3D 资产（自动生成 public/assets/sculta/*.glb 与 src/assets/scultaManifest.ts）
+npm run build:assets
+#    如需导出 4 视角预览 PNG，可运行：
+npm run render:assets
+
+# 3. 启动开发服务器（自动执行 build:assets，默认 http://localhost:5173）
 npm run dev
 
-# 3. TypeScript 类型检查
+# 4. TypeScript 类型检查
 npm run typecheck
 
-# 4. 生产环境打包与本地预览
+# 5. 生产环境打包与本地预览
 npm run build
 npm run preview
 ```
@@ -76,11 +81,22 @@ npm run preview
 ```text
 fanren/
 ├── index.html                        # 页面入口与 SVG 青元剑图标
-├── package.json                      # 项目依赖与脚本（Three.js 0.188 + Vite 8 + TS 7）
+├── package.json                      # 项目依赖与脚本（Three.js 0.188 + sculta-3d + Vite 8 + TS 7）
 ├── tsconfig.json                     # TypeScript 严格模式配置
 ├── vite.config.ts                    # Vite 构建配置
+├── scripts/
+│   └── build-sculta.mjs              # Sculta-Pipe -> GLB 严密流形校验与构建脚本
+├── sculta/                           # 43 个参数化 Sculta-Pipe (.sculta) 源码资产
+│   ├── architecture/                 # 黄枫谷玉台、牌坊、观星亭、石碑、灵潭与血色祭坛建筑（18）
+│   ├── landscape/                    # 青石踏板、悬崖苔岩、浮空仙山、丹顶灵鹤与宗门飞舟（8）
+│   ├── flora/                        # 实例化青竹、黄枫/苍松与太湖奇石（6）
+│   └── items/                        # 灵草、掌天瓶、青竹蜂云剑、玉冠/玉佩/带扣、金光砖、魔珠与巨刃（11）
+├── public/assets/sculta/             # 编译生成的 43 个 glTF 2.0 (.glb) 模型资产
 └── src/
-    ├── main.ts                       # 主入口、模块装配与调试接口挂载
+    ├── main.ts                       # 主入口、模块装配、Sculta 预加载与调试接口挂载
+    ├── assets/
+    │   ├── ScultaAssetLibrary.ts     # Sculta GLB 预加载、NodeMaterial 升级、共享克隆与 InstancedMesh 合并
+    │   └── scultaManifest.ts         # 构建自动生成的强类型 Sculta 资产清单
     ├── types/
     │   └── game.ts                   # 境界、技能、实体、事件与子系统契约定义
     ├── core/
@@ -92,19 +108,19 @@ fanren/
     │   ├── WorldManager.ts           # 四大仙侠区域、灵草采集与掌天瓶催熟管理
     │   ├── shaders.ts                # TSL 山体、云海、灵潭、法阵与天象节点着色器
     │   ├── TerrainMath.ts            # 地形高度统一数学函数（渲染与物理零偏差）
-    │   ├── TerrainBuilder.ts         # 连续山谷地形与玉阶山道构建
-    │   ├── SkyAndClouds.ts           # 天空穹顶、渡劫天象与动态云海
-    │   ├── SectArchitecture.ts       # 黄枫谷玉台、牌坊、石碑、浮空仙山与血色祭坛
-    │   └── SpiritFlora.ts            # 实例化青竹灵林、灵树与发光灵草系统
+    │   ├── TerrainBuilder.ts         # 连续山谷地形、Sculta 玉阶山道与飞瀑崖石构建
+    │   ├── SkyAndClouds.ts           # 天空穹顶、动态云海与 Sculta 浮空仙山/灵鹤/飞舟
+    │   ├── SectArchitecture.ts       # 基于 Sculta 资产装配的黄枫谷、灵潭与血色祭坛地标
+    │   └── SpiritFlora.ts            # Sculta 实例化青竹灵林、灵树、奇石与 15 株 3D 发光灵草
     ├── entities/
-    │   ├── HanLiModel.ts             # 韩立 3D 雕塑模型、骨骼动画与环身飞剑阵
+    │   ├── HanLiModel.ts             # 韩立 3D 雕塑模型、骨骼动画与 Sculta 掌天瓶/玉冠/玉佩/带扣
     │   ├── HanLiMaterials.ts         # 韩立 TSL 丝绸/青玉/鎏金节点材质
-    │   ├── MonsterModels.ts          # 千年墨蛟王、血瞳妖狼与血煞傀儡 3D 雕塑模型
+    │   ├── MonsterModels.ts          # 千年墨蛟王、血瞳妖狼与血煞傀儡（含 Sculta 血煞巨刃）
     │   └── EnemyManager.ts           # 妖兽巡逻/追击/攻击 AI 与 BOSS 二阶段控制
     ├── combat/
     │   ├── PlayerCombatManager.ts    # 角色控制、御剑相机、7 大技能、渡劫与战斗总控
-    │   ├── VfxManager.ts             # 剑气、飞剑、金光砖、神雷、剑阵与天劫 3D 特效
-    │   └── VfxMaterials.ts           # 法宝与技能 TSL 发光着色器材质
+    │   ├── VfxManager.ts             # 剑气、飞剑、Sculta 金光砖/血煞魔珠、神雷与剑阵特效
+    │   └── VfxMaterials.ts           # Sculta 青竹蜂云剑装配与法宝/技能 TSL 发光着色器材质
     └── ui/
         ├── HudManager.ts             # 主 HUD 总控（气血/法力/修为、技能栏、状态面板）
         ├── TitleScreen.ts            # 国风仙侠开场标题页
@@ -120,5 +136,6 @@ fanren/
 ## 技术栈
 
 - **3D 渲染**：Three.js `0.188.0`（`three/webgpu`、`three/tsl`、`BloomNode`）
+- **3D 资产建模**：[Sculta](https://github.com/wrong-nebula/sculta) (`sculta-3d` `^0.4.7` WASM，Sculta-Pipe → 严密流形 `.glb`)
 - **开发构建**：Vite `8.4.4` + TypeScript `7.1.2`
 - **音频引擎**：原生 Web Audio API 实时合成

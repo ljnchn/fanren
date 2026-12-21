@@ -2,6 +2,7 @@ import { AudioSystem } from './core/AudioSystem';
 import { Engine } from './core/Engine';
 import { EventBus } from './core/EventBus';
 import { GameState } from './core/GameState';
+import { preloadScultaAssets, scultaAssets } from './assets/ScultaAssetLibrary';
 import { PlayerCombatManager } from './combat/PlayerCombatManager';
 import { HudManager } from './ui/HudManager';
 import { WorldManager } from './world/WorldManager';
@@ -25,8 +26,8 @@ async function bootstrap(): Promise<void> {
   const audio = new AudioSystem();
   const engine = new Engine(gameRoot);
 
-  // 初始化 WebGPU / WebGL 2 渲染器
-  const backend = await engine.init();
+  // 并行初始化 WebGPU / WebGL 2 渲染器 与 预加载全套 Sculta GLB 资产
+  const [backend] = await Promise.all([engine.init(), preloadScultaAssets()]);
   state.setRendererBackend(backend);
   state.setBloomEnabled(engine.isBloomEnabled());
 
@@ -171,6 +172,7 @@ async function bootstrap(): Promise<void> {
     interact: () => combat.interact(),
     grantQi: (amount: number) => state.addQi(amount, '调试灌顶'),
     setBloom: (enabled: boolean) => bus.emit('ui:toggle_bloom', { enabled }),
+    getScultaAssets: () => scultaAssets.getStats(),
   };
 
   // 启动主循环
@@ -192,6 +194,7 @@ async function bootstrap(): Promise<void> {
     hud.dispose();
     combat.dispose();
     world.dispose();
+    scultaAssets.dispose();
     audio.dispose();
     engine.dispose();
     bus.clear();

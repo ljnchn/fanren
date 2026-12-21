@@ -5,6 +5,10 @@
   "type": "module",
   "description": "《凡人修仙传：青元剑诀》3D 修仙动作游戏（Three.js WebGPU / TSL）",
   "scripts": {
+    "build:assets": "node scripts/build-sculta.mjs",
+    "render:assets": "node scripts/build-sculta.mjs --render",
+    "predev": "npm run build:assets",
+    "prebuild": "npm run build:assets",
     "dev": "vite",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
@@ -15,6 +19,7 @@
   },
   "devDependencies": {
     "@types/three": "^0.187.0",
+    "sculta-3d": "^0.4.7",
     "typescript": "^7.1.2",
     "vite": "^8.4.4"
   }

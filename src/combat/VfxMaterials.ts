@@ -23,6 +23,7 @@ import {
   vec2,
   vec3,
 } from 'three/tsl';
+import { scultaAssets } from '../assets/ScultaAssetLibrary';
 
 function createFloatUniform(initial: number) {
   return uniform(initial);
@@ -324,54 +325,26 @@ export function createAdditiveGlowMaterial(
   return { material, opacityUniform };
 }
 
-/**
- * 创建精雕三维发光青竹蜂云剑模型（菱形双刃剑身 + TSL 流动青金雷纹 + 展翼鎏金剑格 + 翡翠剑穗）
- */
-export function createBambooFlyingSwordMesh(scale = 1.0, golden = false): THREE.Group {
-  const group = new THREE.Group();
+interface SwordMaterialSet {
+  bladeMat: THREE.MeshStandardNodeMaterial;
+  coreMat: THREE.MeshBasicNodeMaterial;
+  guardMat: THREE.MeshStandardNodeMaterial;
+  gemMat: THREE.MeshStandardNodeMaterial;
+  gripMat: THREE.MeshStandardNodeMaterial;
+}
+
+const cachedSwordMaterials: Partial<Record<'jade' | 'golden', SwordMaterialSet>> = {};
+
+function getBambooSwordMaterials(golden: boolean): SwordMaterialSet {
+  const key = golden ? 'golden' : 'jade';
+  const existing = cachedSwordMaterials[key];
+  if (existing) return existing;
+
   const baseHex = golden ? '#ffe48a' : '#4ceeb0';
   const veinHex = golden ? '#ffb830' : '#26ffd0';
   const tipHex = golden ? '#fff6c8' : '#b8fff0';
 
-  // 1. 精雕菱形切面收尖剑刃（自定义 8 棱锋锐几何）
-  const bladeLen = 1.12 * scale;
-  const halfW = 0.068 * scale;
-  const halfT = 0.024 * scale;
-  const midY = bladeLen * 0.72;
-  const verts = new Float32Array([
-    // 剑根 4 点 (0,1,2,3)
-    0, 0, halfT,
-    halfW * 0.88, 0, 0,
-    0, 0, -halfT,
-    -halfW * 0.88, 0, 0,
-    // 剑脊宽处 4 点 (4,5,6,7)
-    0, midY, halfT * 0.9,
-    halfW, midY, 0,
-    0, midY, -halfT * 0.9,
-    -halfW, midY, 0,
-    // 锋锐剑尖 (8)
-    0, bladeLen, 0,
-  ]);
-  const indices = [
-    // 下段 4 棱面
-    0, 1, 5, 0, 5, 4,
-    1, 2, 6, 1, 6, 5,
-    2, 3, 7, 2, 7, 6,
-    3, 0, 4, 3, 4, 7,
-    // 剑尖 4 棱面
-    4, 5, 8,
-    5, 6, 8,
-    6, 7, 8,
-    7, 4, 8,
-    // 剑根封底
-    0, 3, 2, 0, 2, 1,
-  ];
-  const bladeGeo = new THREE.BufferGeometry();
-  bladeGeo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
-  bladeGeo.setIndex(indices);
-  bladeGeo.computeVertexNormals();
-
-  // TSL 流动青金/辟邪雷纹剑刃材质
+  const bladeLen = 1.12;
   const yRatio = clamp(positionLocal.y.div(float(bladeLen)), 0.0, 1.0);
   const energyFlow = sin(yRatio.mul(18.0).sub(time.mul(6.5))).mul(0.5).add(0.5);
   const bambooNodes = smoothstep(0.86, 0.98, sin(yRatio.mul(24.0)).mul(0.5).add(0.5));
@@ -382,20 +355,12 @@ export function createBambooFlyingSwordMesh(scale = 1.0, golden = false): THREE.
   bladeMat.colorNode = mix(color(baseHex), color(tipHex), yRatio.mul(0.65));
   bladeMat.emissiveNode = mix(color(veinHex), color(tipHex), yRatio.mul(0.5).add(bambooNodes.mul(0.5)))
     .mul(energyFlow.mul(0.65).add(golden ? 1.25 : 1.05));
+  bladeMat.userData.scultaShared = true;
 
-  const blade = new THREE.Mesh(bladeGeo, bladeMat);
-  blade.position.y = -0.02 * scale;
-  group.add(blade);
-
-  // 剑脊流光芯线
-  const coreGeo = new THREE.CylinderGeometry(0.008 * scale, 0.016 * scale, bladeLen * 0.76, 6);
   const coreMat = new THREE.MeshBasicNodeMaterial();
   coreMat.colorNode = vec3(golden ? 2.1 : 0.85, golden ? 1.8 : 2.35, golden ? 0.8 : 1.85);
-  const core = new THREE.Mesh(coreGeo, coreMat);
-  core.position.y = bladeLen * 0.38;
-  group.add(core);
+  coreMat.userData.scultaShared = true;
 
-  // 2. 展翼鎏金祥云剑格（弧形双翼护手 + 中心翡翠宝珠）
   const guardMat = new THREE.MeshStandardNodeMaterial({
     color: '#e6c26e',
     emissive: new THREE.Color('#a87822'),
@@ -403,21 +368,7 @@ export function createBambooFlyingSwordMesh(scale = 1.0, golden = false): THREE.
     metalness: 0.88,
     roughness: 0.2,
   });
-  const guardCore = new THREE.Mesh(
-    new THREE.OctahedronGeometry(0.068 * scale, 0),
-    guardMat
-  );
-  guardCore.scale.set(1.25, 0.75, 0.72);
-  guardCore.position.y = -0.04 * scale;
-  group.add(guardCore);
-
-  const wingGeo = new THREE.ConeGeometry(0.036 * scale, 0.19 * scale, 5);
-  for (const side of [-1, 1]) {
-    const wing = new THREE.Mesh(wingGeo, guardMat);
-    wing.position.set(side * 0.115 * scale, -0.02 * scale, 0);
-    wing.rotation.z = -side * 1.18;
-    group.add(wing);
-  }
+  guardMat.userData.scultaShared = true;
 
   const gemMat = new THREE.MeshStandardNodeMaterial({
     color: golden ? '#ffdf6b' : '#4effbe',
@@ -426,30 +377,34 @@ export function createBambooFlyingSwordMesh(scale = 1.0, golden = false): THREE.
     roughness: 0.12,
     metalness: 0.2,
   });
-  const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.034 * scale, 0), gemMat);
-  gem.position.set(0, -0.04 * scale, 0.035 * scale);
-  group.add(gem);
+  gemMat.userData.scultaShared = true;
 
-  // 3. 缠丝剑柄 + 莲瓣鎏金剑首 + 翡翠剑穗
-  const gripGeo = new THREE.CylinderGeometry(0.025 * scale, 0.021 * scale, 0.27 * scale, 10);
   const gripMat = new THREE.MeshStandardNodeMaterial({
     color: '#153636',
     roughness: 0.55,
     metalness: 0.25,
   });
-  const grip = new THREE.Mesh(gripGeo, gripMat);
-  grip.position.y = -0.19 * scale;
-  group.add(grip);
+  gripMat.userData.scultaShared = true;
 
-  const pommel = new THREE.Mesh(new THREE.OctahedronGeometry(0.045 * scale, 0), guardMat);
-  pommel.scale.set(1, 1.25, 1);
-  pommel.position.y = -0.35 * scale;
-  group.add(pommel);
+  const set: SwordMaterialSet = { bladeMat, coreMat, guardMat, gemMat, gripMat };
+  cachedSwordMaterials[key] = set;
+  return set;
+}
 
-  const tassel = new THREE.Mesh(new THREE.ConeGeometry(0.028 * scale, 0.16 * scale, 6), gemMat);
-  tassel.rotation.x = Math.PI;
-  tassel.position.y = -0.46 * scale;
-  group.add(tassel);
-
+/**
+ * 创建精雕三维发光青竹蜂云剑模型（Sculta 参数化 GLB + 缓存 TSL 流动青金雷纹材质）
+ */
+export function createBambooFlyingSwordMesh(scale = 1.0, golden = false): THREE.Group {
+  const mats = getBambooSwordMaterials(golden);
+  const group = scultaAssets.clone('item_bamboo_sword', {
+    materialOverrides: {
+      sword_blade: mats.bladeMat,
+      sword_core: mats.coreMat,
+      sword_guard_gold: mats.guardMat,
+      sword_gem: mats.gemMat,
+      sword_grip: mats.gripMat,
+    },
+  });
+  group.scale.setScalar(scale);
   return group;
 }

@@ -323,6 +323,15 @@ export interface FanrenDebugAPI {
   interact: () => boolean;
   grantQi: (amount: number) => void;
   setBloom: (enabled: boolean) => void;
+  getScultaAssets: () => {
+    totalManifest: number;
+    loadedCount: number;
+    allWatertight: boolean;
+    totalTris: number;
+    totalBytes: number;
+    loadTimeMs: number;
+    ids: string[];
+  };
 }
 
 declare global {

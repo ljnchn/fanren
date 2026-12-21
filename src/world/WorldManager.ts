@@ -353,14 +353,14 @@ export class WorldManager implements IWorldManager {
 
       this.rootGroup.traverse((obj) => {
         const mesh = obj as THREE.Mesh;
-        if (mesh.geometry && !disposedGeos.has(mesh.geometry)) {
+        if (mesh.geometry && !mesh.geometry.userData?.scultaShared && !disposedGeos.has(mesh.geometry)) {
           disposedGeos.add(mesh.geometry);
           mesh.geometry.dispose();
         }
         if (mesh.material) {
           const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
           for (const m of mats) {
-            if (!disposedMats.has(m)) {
+            if (!m.userData?.scultaShared && !disposedMats.has(m)) {
               disposedMats.add(m);
               m.dispose();
             }

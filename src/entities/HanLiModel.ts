@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { scultaAssets } from '../assets/ScultaAssetLibrary';
 import {
   createAdditiveGlowMaterial,
   createBambooFlyingSwordMesh,
@@ -314,53 +315,6 @@ function createFlowingSleeveGeometry(): THREE.BufferGeometry {
 }
 
 /**
- * 精致《凡人修仙传》葫芦形掌天瓶（14 点车削曲线）
- */
-function createGreenBottleGeometry(): THREE.BufferGeometry {
-  const pts = [
-    new THREE.Vector2(0.001, 0.0),
-    new THREE.Vector2(0.044, 0.01),
-    new THREE.Vector2(0.068, 0.055),
-    new THREE.Vector2(0.064, 0.105),
-    new THREE.Vector2(0.036, 0.138), // 葫芦收腰
-    new THREE.Vector2(0.048, 0.172), // 上肚微鼓
-    new THREE.Vector2(0.025, 0.205), // 纤细瓶颈
-    new THREE.Vector2(0.022, 0.232),
-    new THREE.Vector2(0.032, 0.246), // 微撇玉瓶口
-    new THREE.Vector2(0.018, 0.248),
-  ];
-  return new THREE.LatheGeometry(pts, 18);
-}
-
-/**
- * 精雕青玉莲花束发玉冠
- */
-function createLotusCrownGeometry(): THREE.BufferGeometry {
-  const pts = [
-    new THREE.Vector2(0.044, 0.0),
-    new THREE.Vector2(0.054, 0.022),
-    new THREE.Vector2(0.048, 0.052),
-    new THREE.Vector2(0.058, 0.084),
-    new THREE.Vector2(0.046, 0.092),
-  ];
-  const geo = new THREE.LatheGeometry(pts, 16);
-  // 冠顶雕出八瓣莲花起伏
-  const pos = geo.attributes.position as THREE.BufferAttribute;
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const y = pos.getY(i);
-    const z = pos.getZ(i);
-    if (y > 0.055) {
-      const a = Math.atan2(x, z);
-      const petal = Math.abs(Math.sin(a * 4)) * 0.018;
-      pos.setY(i, y + petal);
-    }
-  }
-  geo.computeVertexNormals();
-  return geo;
-}
-
-/**
  * 仙侠云纹玄靴（带微微上翘靴头）
  */
 function createCloudBootGeometry(): THREE.BufferGeometry {
@@ -570,46 +524,39 @@ export class HanLiModel {
       this.torsoGroup.add(beltTrim);
     }
 
-    // 中央八角鎏金玉带扣
-    const buckle = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.022, 8), goldMat);
-    buckle.rotation.x = Math.PI / 2;
-    buckle.position.set(0, 0.052, -0.132);
-    const buckleJade = new THREE.Mesh(new THREE.OctahedronGeometry(0.024, 0), jadeMat);
-    buckleJade.position.set(0, 0.052, -0.146);
-    this.torsoGroup.add(buckle, buckleJade);
+    // 中央八角鎏金玉带扣（Sculta）
+    const buckleGroup = scultaAssets.clone('item_belt_buckle', {
+      materialOverrides: { gold_trim: goldMat, jade_ornament: jadeMat },
+    });
+    buckleGroup.position.set(0, 0.052, -0.132);
+    this.torsoGroup.add(buckleGroup);
 
-    // 腹前青玉平安扣与朱砂金丝绦
-    const pendantGroup = new THREE.Group();
+    // 腹前青玉平安扣与朱砂金丝绦（Sculta）
+    const pendantGroup = scultaAssets.clone('item_jade_pendant', {
+      materialOverrides: {
+        crimson_cord: crimsonCordMat,
+        jade_ornament: jadeMat,
+        gold_trim: goldMat,
+      },
+    });
     pendantGroup.position.set(0.085, 0.0, -0.135);
-    const jadeDisc = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.012, 8, 16), jadeMat);
-    jadeDisc.position.y = -0.075;
-    const cordTop = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.07, 6), crimsonCordMat);
-    cordTop.position.y = -0.025;
-    const tassel = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.14, 8), crimsonCordMat);
-    tassel.rotation.x = Math.PI;
-    tassel.position.y = -0.18;
-    pendantGroup.add(cordTop, jadeDisc, tassel);
     this.torsoGroup.add(pendantGroup);
 
-    // 左腰精雕翡翠葫芦形掌天瓶（标志性神器！）
+    // 左腰精雕翡翠葫芦形掌天瓶（Sculta 标志性神器！）
     const bottleGroup = new THREE.Group();
     bottleGroup.position.set(-0.205, 0.03, -0.045);
     bottleGroup.rotation.z = 0.14;
     bottleGroup.rotation.y = 0.25;
 
-    const bottleMesh = new THREE.Mesh(createGreenBottleGeometry(), bottleBundle.material);
-    bottleMesh.position.y = -0.22;
-    bottleMesh.castShadow = true;
-    bottleGroup.add(bottleMesh);
-
-    const bottleRing = new THREE.Mesh(new THREE.TorusGeometry(0.038, 0.007, 6, 14), goldMat);
-    bottleRing.rotation.x = Math.PI / 2;
-    bottleRing.position.y = -0.082;
-    bottleGroup.add(bottleRing);
-
-    const bottleCork = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.018, 0.032, 8), goldMat);
-    bottleCork.position.y = 0.032;
-    bottleGroup.add(bottleCork);
+    const bottleModel = scultaAssets.clone('item_green_bottle', {
+      castShadow: true,
+      materialOverrides: {
+        green_bottle_body: bottleBundle.material,
+        gold_trim: goldMat,
+      },
+    });
+    bottleModel.position.y = -0.22;
+    bottleGroup.add(bottleModel);
     this.torsoGroup.add(bottleGroup);
 
     // ==================== 2. 四片式弧面分层衣摆 ====================
@@ -804,33 +751,17 @@ export class HanLiModel {
     topBun.position.set(0, 0.258, 0.022);
     this.headGroup.add(topBun);
 
-    // 精细青玉莲花发冠 + 横贯白玉鎏金发簪 + 发冠垂带
-    const lotusCrown = new THREE.Mesh(createLotusCrownGeometry(), jadeMat);
-    lotusCrown.position.set(0, 0.215, 0.022);
-    this.headGroup.add(lotusCrown);
-
-    const crownGoldBase = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.007, 6, 16), goldMat);
-    crownGoldBase.rotation.x = Math.PI / 2;
-    crownGoldBase.position.set(0, 0.224, 0.022);
-    this.headGroup.add(crownGoldBase);
-
-    const crownGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.016, 0), goldMat);
-    crownGem.position.set(0, 0.262, -0.028);
-    this.headGroup.add(crownGem);
-
-    const hairpinShaft = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.0065, 0.0055, 0.25, 8),
-      jadeMat
-    );
-    hairpinShaft.rotation.z = Math.PI / 2;
-    hairpinShaft.position.set(0, 0.268, 0.022);
-    this.headGroup.add(hairpinShaft);
+    // 精细青玉莲花发冠 + 横贯白玉鎏金发簪（Sculta）
+    const lotusCrownGroup = scultaAssets.clone('item_lotus_crown', {
+      materialOverrides: {
+        jade_ornament: jadeMat,
+        gold_trim: goldMat,
+      },
+    });
+    lotusCrownGroup.position.set(0, 0.215, 0.022);
+    this.headGroup.add(lotusCrownGroup);
 
     for (const side of [-1, 1]) {
-      const tip = new THREE.Mesh(new THREE.OctahedronGeometry(0.016, 0), goldMat);
-      tip.position.set(side * 0.132, 0.268, 0.022);
-      this.headGroup.add(tip);
-
       // 发冠两侧垂落青金丝带（动态飘荡）
       const crPts = [
         new THREE.Vector3(0, 0, 0),
@@ -1450,13 +1381,13 @@ export class HanLiModel {
 
     this.root.traverse((obj) => {
       if (obj instanceof THREE.Mesh) {
-        if (!disposedGeos.has(obj.geometry)) {
+        if (!obj.geometry.userData?.scultaShared && !disposedGeos.has(obj.geometry)) {
           disposedGeos.add(obj.geometry);
           obj.geometry.dispose();
         }
         const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
         for (const m of mats) {
-          if (!disposedMats.has(m)) {
+          if (!m.userData?.scultaShared && !disposedMats.has(m)) {
             disposedMats.add(m);
             m.dispose();
           }

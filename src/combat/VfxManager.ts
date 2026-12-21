@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { scultaAssets } from '../assets/ScultaAssetLibrary';
 import {
   createAdditiveGlowMaterial,
   createBambooFlyingSwordMesh,
@@ -51,7 +52,7 @@ interface HomingSwordProjectile {
 }
 
 interface EnemyOrbProjectile {
-  mesh: THREE.Mesh;
+  mesh: THREE.Object3D;
   velocity: THREE.Vector3;
   age: number;
   maxAge: number;
@@ -495,14 +496,15 @@ export class VfxManager {
       metalness: 0.85,
       roughness: 0.18,
     });
-    const brick = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.35, 2.2), brickMat);
-    brick.castShadow = true;
-    group.add(brick);
-
-    // 金砖表面发光符篆纹边
     const trimBundle = createAdditiveGlowMaterial('#fff2a6', 2.6, 0.92);
-    const trimMesh = new THREE.Mesh(new THREE.BoxGeometry(3.55, 0.28, 2.35), trimBundle.material);
-    group.add(trimMesh);
+    const sealModel = scultaAssets.clone('item_gold_seal', {
+      castShadow: true,
+      materialOverrides: {
+        gold_seal_body: brickMat,
+        gold_seal_rune: trimBundle.material,
+      },
+    });
+    group.add(sealModel);
 
     // 落点金色法阵投影
     const markerBundle = createFormationRingMaterial('#ffcb48', '#fff5b8', 2.4);
@@ -832,7 +834,9 @@ export class VfxManager {
       emissiveIntensity: 2.5,
       roughness: 0.2,
     });
-    const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 1), mat);
+    const orb = scultaAssets.clone('item_blood_orb', {
+      materialOverrides: { blood_orb_core: mat },
+    });
     orb.position.copy(origin);
     const dir = targetPos.clone().sub(origin).normalize();
     this.root.add(orb);
@@ -937,6 +941,7 @@ export class VfxManager {
     obj.traverse((child) => {
       if (child instanceof THREE.Mesh) {
         if (
+          !child.geometry.userData?.scultaShared &&
           child.geometry !== this.sparkGeo &&
           child.geometry !== this.ringGeo &&
           child.geometry !== this.planeGeo
@@ -945,7 +950,7 @@ export class VfxManager {
         }
         const mats = Array.isArray(child.material) ? child.material : [child.material];
         for (const m of mats) {
-          if (!disposedMats.has(m)) {
+          if (!m.userData?.scultaShared && !disposedMats.has(m)) {
             disposedMats.add(m);
             m.dispose();
           }

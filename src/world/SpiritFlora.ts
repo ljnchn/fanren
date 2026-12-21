@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { uniform } from 'three/tsl';
+import { scultaAssets } from '../assets/ScultaAssetLibrary';
 import type { HerbType, SpiritHerb, ZoneId } from '../types/game';
 import {
   getTerrainHeight,
@@ -164,25 +165,26 @@ export function buildSpiritFlora(uniforms: WorldShaderUniforms): SpiritFloraResu
     });
   }
 
-  const stalkGeo = new THREE.CylinderGeometry(0.75, 1.0, 1, 6);
-  stalkGeo.translate(0, 0.5, 0);
+  const stalkGeo = scultaAssets.getMergedGeometry('bamboo_stalk');
   const stalkMat = new THREE.MeshStandardNodeMaterial({
     color: '#469e63',
     roughness: 0.58,
     metalness: 0.05,
+    vertexColors: stalkGeo.hasAttribute('color'),
   });
   const bambooMesh = new THREE.InstancedMesh(stalkGeo, stalkMat, bambooStalks.length);
   bambooMesh.name = 'InstancedBambooStalks';
   bambooMesh.castShadow = true;
   bambooMesh.receiveShadow = true;
 
-  // 每根竹子配 2 簇竹叶冠
+  // 每根竹子配 2 簇 Sculta 飘逸竹叶冠
   const leafClusterCount = bambooStalks.length * 2;
-  const leafGeo = new THREE.ConeGeometry(1.15, 1.8, 5);
+  const leafGeo = scultaAssets.getMergedGeometry('bamboo_canopy');
   const leafMat = new THREE.MeshStandardNodeMaterial({
     color: '#348a54',
     roughness: 0.7,
     metalness: 0.04,
+    vertexColors: leafGeo.hasAttribute('color'),
   });
   const bambooLeafMesh = new THREE.InstancedMesh(leafGeo, leafMat, leafClusterCount);
   bambooLeafMesh.name = 'InstancedBambooLeaves';
@@ -257,9 +259,12 @@ export function buildSpiritFlora(uniforms: WorldShaderUniforms): SpiritFloraResu
     });
   }
 
-  const trunkGeo = new THREE.CylinderGeometry(0.22, 0.42, 4.2, 7);
-  trunkGeo.translate(0, 2.1, 0);
-  const trunkMat = new THREE.MeshStandardNodeMaterial({ color: '#4d382b', roughness: 0.88 });
+  const trunkGeo = scultaAssets.getMergedGeometry('tree_trunk');
+  const trunkMat = new THREE.MeshStandardNodeMaterial({
+    color: '#4d382b',
+    roughness: 0.88,
+    vertexColors: trunkGeo.hasAttribute('color'),
+  });
   const trunkInst = new THREE.InstancedMesh(trunkGeo, trunkMat, trees.length);
   trunkInst.castShadow = true;
   trunkInst.receiveShadow = true;
@@ -267,13 +272,21 @@ export function buildSpiritFlora(uniforms: WorldShaderUniforms): SpiritFloraResu
   const mapleTrees = trees.filter((t) => t.isMaple);
   const pineTrees = trees.filter((t) => !t.isMaple);
 
-  const mapleCanopyGeo = new THREE.DodecahedronGeometry(2.35, 1);
-  const mapleMat = new THREE.MeshStandardNodeMaterial({ color: '#e28f3b', roughness: 0.72 });
+  const mapleCanopyGeo = scultaAssets.getMergedGeometry('maple_canopy');
+  const mapleMat = new THREE.MeshStandardNodeMaterial({
+    color: '#e28f3b',
+    roughness: 0.72,
+    vertexColors: mapleCanopyGeo.hasAttribute('color'),
+  });
   const mapleInst = new THREE.InstancedMesh(mapleCanopyGeo, mapleMat, Math.max(1, mapleTrees.length * 2));
   mapleInst.castShadow = true;
 
-  const pineCanopyGeo = new THREE.ConeGeometry(2.45, 5.2, 7);
-  const pineMat = new THREE.MeshStandardNodeMaterial({ color: '#265c44', roughness: 0.78 });
+  const pineCanopyGeo = scultaAssets.getMergedGeometry('pine_canopy');
+  const pineMat = new THREE.MeshStandardNodeMaterial({
+    color: '#265c44',
+    roughness: 0.78,
+    vertexColors: pineCanopyGeo.hasAttribute('color'),
+  });
   const pineInst = new THREE.InstancedMesh(pineCanopyGeo, pineMat, Math.max(1, pineTrees.length * 2));
   pineInst.castShadow = true;
 
@@ -330,11 +343,12 @@ export function buildSpiritFlora(uniforms: WorldShaderUniforms): SpiritFloraResu
   // =========================================================================
   // 3. 实例化山间奇石（130 块青灰/墨崖太湖石）
   // =========================================================================
-  const rockGeo = new THREE.DodecahedronGeometry(1.0, 0);
+  const rockGeo = scultaAssets.getMergedGeometry('spirit_rock');
   const rockMat = new THREE.MeshStandardNodeMaterial({
     color: '#5b6f70',
     roughness: 0.86,
     metalness: 0.08,
+    vertexColors: rockGeo.hasAttribute('color'),
   });
   const rockSpots: Array<{ x: number; y: number; z: number; sx: number; sy: number; sz: number; yaw: number }> = [];
   attempts = 0;
@@ -407,6 +421,7 @@ export function buildSpiritFlora(uniforms: WorldShaderUniforms): SpiritFloraResu
   const herbMap = new Map<string, HerbVisualNode>();
 
   const stemMat = new THREE.MeshStandardNodeMaterial({ color: '#2e8b57', roughness: 0.55 });
+  stemMat.userData.scultaShared = true;
   const pillarGeo = new THREE.CylinderGeometry(0.32, 0.85, 5.2, 12, 1, true);
   pillarGeo.translate(0, 2.6, 0);
   const pillarMat = new THREE.MeshBasicNodeMaterial({
@@ -470,10 +485,7 @@ export function buildSpiritFlora(uniforms: WorldShaderUniforms): SpiritFloraResu
     maturedPillar.visible = false;
     root.add(maturedPillar);
 
-    // 灵草本体 3D 造型
-    const plantGroup = new THREE.Group();
-    plantGroup.position.y = 0.15;
-
+    // 灵草本体 3D 造型（Sculta 参数化模型）
     const blossomMat = new THREE.MeshStandardNodeMaterial({
       color: meta.primaryHex,
       emissive: meta.emissiveHex,
@@ -481,57 +493,16 @@ export function buildSpiritFlora(uniforms: WorldShaderUniforms): SpiritFloraResu
       roughness: 0.26,
       metalness: 0.12,
     });
-
-    if (spec.type === 'nichang') {
-      // 霓裳草：翡翠灵茎 + 6 片舒展流光花瓣 + 悬浮灵核
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 0.95, 6), stemMat);
-      stem.position.y = 0.45;
-      plantGroup.add(stem);
-
-      for (let p = 0; p < 6; p++) {
-        const a = (p / 6) * Math.PI * 2;
-        const petal = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.78, 4), blossomMat);
-        petal.position.set(Math.cos(a) * 0.28, 0.95, Math.sin(a) * 0.28);
-        petal.rotation.z = -Math.cos(a) * 0.75;
-        petal.rotation.x = Math.sin(a) * 0.75;
-        plantGroup.add(petal);
-      }
-      const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), blossomMat);
-      core.position.y = 1.28;
-      plantGroup.add(core);
-    } else if (spec.type === 'tianling') {
-      // 天灵果：灵木短干 + 三颗饱满发光金果
-      const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.1, 1.05, 6), stemMat);
-      stalk.position.y = 0.52;
-      plantGroup.add(stalk);
-
-      for (let f = 0; f < 3; f++) {
-        const a = (f / 3) * Math.PI * 2;
-        const fruit = new THREE.Mesh(new THREE.SphereGeometry(0.25, 10, 10), blossomMat);
-        fruit.position.set(Math.cos(a) * 0.34, 0.96 + (f % 2) * 0.18, Math.sin(a) * 0.34);
-        plantGroup.add(fruit);
-      }
-      const crownLeaf = new THREE.Mesh(new THREE.ConeGeometry(0.48, 0.35, 5), stemMat);
-      crownLeaf.position.y = 1.28;
-      plantGroup.add(crownLeaf);
-    } else {
-      // 千年灵芝：紫金叠层灵芝盖 + 顶部灵珠
-      const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 0.65, 7), stemMat);
-      stalk.position.y = 0.32;
-      plantGroup.add(stalk);
-
-      const cap1 = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.45, 0.22, 12), blossomMat);
-      cap1.position.y = 0.72;
-      plantGroup.add(cap1);
-
-      const cap2 = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.28, 0.2, 10), blossomMat);
-      cap2.position.set(0.18, 0.98, -0.1);
-      plantGroup.add(cap2);
-
-      const pearl = new THREE.Mesh(new THREE.OctahedronGeometry(0.2, 0), blossomMat);
-      pearl.position.y = 1.38;
-      plantGroup.add(pearl);
-    }
+    const herbAssetId = spec.type === 'nichang' ? 'herb_nichang' : spec.type === 'tianling' ? 'herb_tianling' : 'herb_lingzhi';
+    const plantGroup = scultaAssets.clone(herbAssetId, {
+      castShadow: true,
+      materialOverrides: {
+        herb_stem: stemMat,
+        [herbAssetId]: blossomMat,
+        spirit_orb: blossomMat,
+      },
+    });
+    plantGroup.position.y = 0.15;
 
     root.add(plantGroup);
     herbsGroup.add(root);
