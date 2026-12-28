@@ -5,7 +5,7 @@
  */
 import plan from './plan.json' with { type: 'json' };
 import {
-  createApp, STEP, setFrame, setStyle, withUrlEnv, bakeScene, blockoutScene, planGrid, Z, FACE_MIN_H,
+  createApp, STEP, setFrame, setStyle, withUrlEnv, bakeScene, bakeSceneSteps, blockoutScene, planGrid, Z, FACE_MIN_H,
   buildPalette, registerPalette, hexToLinear,
   createTilemap, createMoverWorld, createPlatformer, createPilot, createVirtualInput, createCamera,
   createWind, createLife, createLamp, createCollider, createLightning,
@@ -40,6 +40,65 @@ const S = setFrame(W, H);
 const px = S.px;
 setStyle({ seed: plan.seed, outline: 'ink' });
 
+// ---- 0. 首屏国风加载进度控制器（Node 无头环境自动静默） ------------------------------
+const CAN_YIELD =
+  typeof requestAnimationFrame === 'function' &&
+  typeof document !== 'undefined' &&
+  !(/** @type {any} */ (globalThis).__PX_NODE_RUN__);
+
+const yieldFrame = () =>
+  CAN_YIELD
+    ? new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)))
+    : Promise.resolve();
+
+const loader = (() => {
+  const root = typeof document !== 'undefined' ? document.getElementById('fr-loader') : null;
+  const fill = typeof document !== 'undefined' ? document.getElementById('fr-loader-fill') : null;
+  const stage = typeof document !== 'undefined' ? document.getElementById('fr-loader-stage') : null;
+  const pct = typeof document !== 'undefined' ? document.getElementById('fr-loader-pct') : null;
+  const errEl = typeof document !== 'undefined' ? document.getElementById('fr-loader-error') : null;
+  let lastPct = 5;
+  return {
+    /** @param {number} value @param {string} label */
+    set(value, label) {
+      const clamped = Math.max(lastPct, Math.min(100, Math.round(value)));
+      lastPct = clamped;
+      if (fill) fill.style.width = `${clamped}%`;
+      if (pct) pct.textContent = `${clamped}%`;
+      if (stage && label) stage.textContent = label;
+    },
+    done() {
+      this.set(100, '洞天已开，恭迎道友踏入仙途');
+      if (!root || root.hidden) return;
+      root.classList.add('is-done');
+      setTimeout(() => { root.hidden = true; root.remove(); }, 400);
+    },
+    /** @param {any} err */
+    fail(err) {
+      if (stage) stage.textContent = '灵阵启动失败';
+      if (errEl) {
+        errEl.textContent = String((err && err.stack) || err);
+        errEl.hidden = false;
+      }
+    },
+  };
+})();
+
+const BAKE_STAGE_PROGRESS = /** @type {Record<string, [number, string]>} */ ({
+  surface: [32, '构筑四域地形骨架…'],
+  xianxia_sky: [44, '凝练宋画青绿天穹…'],
+  xianxia_far: [58, '勾勒远山与浮空仙岛…'],
+  xianxia_mid: [70, '渲染中景翠峦与飞瀑…'],
+  xianxia_ground: [80, '雕琢玉台与血域岩层…'],
+  xianxia_landmarks: [88, '铭刻宗门牌坊与聚灵阵…'],
+  finish: [94, '润色法线光影与抗锯齿…'],
+});
+
+if (CAN_YIELD) {
+  loader.set(10, '推演天南地脉，校准四域地形…');
+  await yieldFrame();
+}
+
 // ---- 1. 场景计划、网格碰撞与宋画青绿调色板 -----------------------------------------
 const B = blockoutScene(plan, { view: [W, H], figures: false });
 const GRID = planGrid(plan, [W, H], { slopes: true });
@@ -51,6 +110,11 @@ const PALETTE = buildPalette({
   merge: 0.024,
 });
 registerPalette('fanren', PALETTE);
+
+if (CAN_YIELD) {
+  loader.set(22, '凝练 WebGL 2 延迟像素光影法阵…');
+  await yieldFrame();
+}
 
 const ENV = withUrlEnv(B.stack.apply({
   ...B.env,
@@ -462,24 +526,72 @@ function createSim(app) {
 function level(app) {
   const sunDir = B.env.sun?.dir ?? [-0.53, 0.85];
   const stages = createWorldStages({ sunDir, seed: B.seed, stack: B.stack });
-  const baked = bakeScene({
+  const sim = createSim(app);
+  activeSim = sim;
+  lifeStats = () => sim.life.stats;
+
+  const bakeOpts = {
     grid: GRID,
     layers: B.stack.layers,
     stages,
     view: [W, H],
     size: B.size,
     seed: B.seed,
-  });
-  const sim = createSim(app);
-  activeSim = sim;
-  lifeStats = () => sim.life.stats;
+  };
+
+  /** @param {any} baked */
+  const applyBaked = (baked) => {
+    app.renderer.setEnvironment(sim.liveEnv);
+    app.renderer.preloadPalette('fanren');
+    app.setLayers(baked);
+  };
 
   return {
     camera: sim.cam,
     enter() {
-      app.renderer.setEnvironment(sim.liveEnv);
-      app.renderer.preloadPalette('fanren');
-      app.setLayers(baked);
+      if (!CAN_YIELD) {
+        applyBaked(bakeScene(bakeOpts));
+        return;
+      }
+      return (async () => {
+        loader.set(28, '构筑四域地形骨架…');
+        await yieldFrame();
+        const it = bakeSceneSteps({ ...bakeOpts, budgetMs: 16 });
+        let finishNotified = false;
+        let lastYieldAt = performance.now();
+        for (;;) {
+          const step = it.next(true);
+          if (step.done) {
+            loader.set(95, '上传四域像素缓冲与法线贴图…');
+            await yieldFrame();
+            applyBaked(step.value);
+            return;
+          }
+          if (typeof step.value === 'string') {
+            const nextMap = /** @type {Record<string, [number, string]>} */ ({
+              xianxia_sky: BAKE_STAGE_PROGRESS.xianxia_far,
+              xianxia_far: BAKE_STAGE_PROGRESS.xianxia_mid,
+              xianxia_mid: BAKE_STAGE_PROGRESS.xianxia_ground,
+              xianxia_ground: BAKE_STAGE_PROGRESS.xianxia_landmarks,
+              xianxia_landmarks: BAKE_STAGE_PROGRESS.finish,
+            });
+            const nextInfo = nextMap[step.value] ?? BAKE_STAGE_PROGRESS[step.value];
+            if (nextInfo) loader.set(nextInfo[0], nextInfo[1]);
+            if (step.value === 'xianxia_landmarks') finishNotified = true;
+            lastYieldAt = performance.now();
+            await yieldFrame();
+          } else {
+            const nowMs = performance.now();
+            if (!finishNotified && nowMs - lastYieldAt > 40) {
+              loader.set(36, '凝练宋画青绿天穹…');
+            }
+            if (nowMs - lastYieldAt >= 16) {
+              lastYieldAt = nowMs;
+              await yieldFrame();
+            }
+          }
+        }
+      })();
     },
     /** @param {number} dt */
     update(dt) {
@@ -553,17 +665,26 @@ function level(app) {
 }
 
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('view'));
-const app = await createApp({
-  canvas,
-  width: W,
-  height: H,
-  seed: B.seed,
-  scenes: { level },
-  initial: 'level',
-  input: { preset: 'platformer' },
-  rendererOptions: { depth: B.stack.depth },
-  audio: { manifest: {}, storageKey: 'fanren.audio' },
-});
+let app;
+try {
+  app = await createApp({
+    canvas,
+    width: W,
+    height: H,
+    seed: B.seed,
+    scenes: { level },
+    initial: 'level',
+    input: { preset: 'platformer' },
+    rendererOptions: {
+      depth: B.stack.depth,
+      ...(ENV.shafts ? {} : { passes: { shafts: false } }),
+    },
+    audio: { manifest: {}, storageKey: 'fanren.audio' },
+  });
+} catch (err) {
+  loader.fail(err);
+  throw err;
+}
 
 const page = /** @type {any} */ (globalThis).__px;
 if (page) {
@@ -611,6 +732,7 @@ if (
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
   // 挂载国风仙侠叠加 HUD（自动检测 ?demo=1 / webdriver 不遮挡截图）
+  loader.set(98, '唤醒神识，挂载国风道途界碑…');
   const { mountHudOverlay } = await import('./game/ui/HudOverlay.js');
   mountHudOverlay({
     root: /** @type {HTMLElement} */ (document.getElementById('hud-root')),
@@ -640,4 +762,5 @@ if (
 }
 
 app.start();
+loader.done();
 if (typeof canvas.focus === 'function') canvas.focus();

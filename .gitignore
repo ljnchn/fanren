@@ -1,14 +1,51 @@
+# 依赖与额外锁文件
 node_modules/
+bun.lock
+bun.lockb
+.pnpm-store/
+.yarn/
+
+# 构建与缓存产物
 dist/
+dist-ssr/
 .vite/
-*.local
+.cache/
+coverage/
+*.tsbuildinfo
+
+# 日志与环境变量
+logs/
 *.log
-.DS_Store
-Thumbs.db
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.local
 .env
 .env.*
+!.env.example
+
+# PixelCore 临时与捕获产物
 shots/
 out/
 .t0
 .round*
 .px-*
+
+# 编辑器与 IDE
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# 操作系统与临时文件
+.DS_Store
+Thumbs.db
+Desktop.ini
+tmp/
+temp/
+*.tmp

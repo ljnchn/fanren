@@ -1586,7 +1586,9 @@ export function createRenderer(canvas, opts = {}) {
       // the scene changed under a running freeze: start over for the new one (and tell the scheduler it is this one)
       frzJob = null; frzSig = frozenSig(); frzEnvRef = env; frzEpochSeen = frzEpoch;
     }
-    if (!pass || sp.failed || passOff.has('shafts') || cls.far < 0 || !pass.canFreeze || !(cls.farPar[0] > 0) || !(cls.farPar[1] > 0)) {
+    const shCheck = env.shafts || EMPTY;
+    const shaftsOn = !!(env.shafts && shCheck.enabled !== false && num(shCheck.intensity, 0.75) > 0);
+    if (!pass || sp.failed || passOff.has('shafts') || !shaftsOn || cls.far < 0 || !pass.canFreeze || !(cls.farPar[0] > 0) || !(cls.farPar[1] > 0)) {
       frzJob = null; frzSettledEpoch = frzEpoch;
       E.frz[2] = 0; E.frzTex = null; E.frzBand.fill(0);
       return;

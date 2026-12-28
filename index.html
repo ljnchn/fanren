@@ -42,21 +42,198 @@
       z-index: 99;
       pointer-events: none;
     }
+    #fr-loader {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at 50% 38%, rgba(28, 78, 72, 0.34), rgba(6, 13, 16, 0.98) 68%),
+        #060d10;
+      color: #e6f2ea;
+      font-family: 'PingFang SC', 'Noto Serif SC', 'Microsoft YaHei', serif;
+      transition: opacity 360ms ease, visibility 360ms ease;
+    }
+    #fr-loader.is-done {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    #fr-loader[hidden] {
+      display: none;
+    }
+    .fr-loader-card {
+      width: min(380px, 86vw);
+      padding: 28px 26px 24px;
+      border-radius: 10px;
+      background: linear-gradient(160deg, rgba(10, 24, 28, 0.92), rgba(14, 30, 32, 0.88));
+      border: 1px solid rgba(255, 216, 112, 0.42);
+      box-shadow: 0 20px 54px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(125, 245, 196, 0.16);
+      text-align: center;
+    }
+    .fr-loader-emblem {
+      position: relative;
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 14px;
+    }
+    .fr-loader-ring {
+      position: absolute;
+      inset: 0;
+      animation: fr-spin 5.4s linear infinite;
+      will-change: transform;
+    }
+    .fr-loader-ring-inner {
+      position: absolute;
+      inset: 8px;
+      animation: fr-spin-rev 3.6s linear infinite;
+      will-change: transform;
+    }
+    .fr-loader-sword {
+      position: absolute;
+      inset: 0;
+      animation: fr-float 2.2s ease-in-out infinite;
+      will-change: transform;
+    }
+    .fr-loader-badge {
+      display: inline-block;
+      padding: 2px 10px;
+      margin-bottom: 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(94, 240, 180, 0.45);
+      color: #7df5c4;
+      font-size: 11px;
+      letter-spacing: 1px;
+    }
+    .fr-loader-title {
+      margin: 2px 0 14px;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: #ffeaad;
+    }
+    .fr-loader-track {
+      position: relative;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(5, 12, 14, 0.88);
+      border: 1px solid rgba(134, 212, 184, 0.28);
+      overflow: hidden;
+    }
+    .fr-loader-fill {
+      height: 100%;
+      width: 6%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #1d8a68, #5ef0b4 65%, #ffd87a);
+      box-shadow: 0 0 12px rgba(94, 240, 180, 0.55);
+      transition: width 220ms ease-out;
+    }
+    .fr-loader-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      font-size: 12px;
+      color: #bfe0d4;
+    }
+    .fr-loader-pct {
+      font-variant-numeric: tabular-nums;
+      color: #ffd87a;
+      font-weight: 600;
+    }
+    .fr-loader-tip {
+      margin: 12px 0 0;
+      font-size: 11px;
+      color: rgba(182, 214, 204, 0.65);
+    }
+    .fr-loader-error {
+      margin: 12px 0 0;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: rgba(90, 18, 28, 0.55);
+      border: 1px solid rgba(255, 107, 125, 0.55);
+      color: #ffb8c2;
+      font: 11px/1.45 monospace;
+      text-align: left;
+      word-break: break-word;
+    }
+    @keyframes fr-spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes fr-spin-rev {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+    @keyframes fr-float {
+      0%, 100% { transform: translateY(-2px); }
+      50% { transform: translateY(2px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .fr-loader-ring, .fr-loader-ring-inner, .fr-loader-sword {
+        animation: none;
+      }
+      .fr-loader-fill, #fr-loader {
+        transition: none;
+      }
+    }
   </style>
 </head>
 <body>
   <canvas id="view" tabindex="0" aria-label="凡人修仙传：青元剑诀 PixelCore 画面"></canvas>
   <div id="hud-root"></div>
+  <div id="fr-loader" role="status" aria-live="polite" aria-label="游戏加载中">
+    <div class="fr-loader-card">
+      <div class="fr-loader-emblem" aria-hidden="true">
+        <svg class="fr-loader-ring" viewBox="0 0 68 68">
+          <circle cx="34" cy="34" r="30" fill="none" stroke="rgba(94,240,180,0.35)" stroke-width="1.5" stroke-dasharray="10 6" />
+          <circle cx="34" cy="4" r="2.2" fill="#ffd87a" />
+          <circle cx="34" cy="64" r="2.2" fill="#5ef0b4" />
+        </svg>
+        <svg class="fr-loader-ring-inner" viewBox="0 0 52 52">
+          <circle cx="26" cy="26" r="21" fill="none" stroke="rgba(255,216,122,0.5)" stroke-width="1.2" stroke-dasharray="4 6" />
+        </svg>
+        <svg class="fr-loader-sword" viewBox="0 0 68 68">
+          <path d="M34 12 L38.5 39 L34 45 L29.5 39 Z" fill="#5ef0b4" />
+          <path d="M34 12 L36 39 L34 45 Z" fill="#c8ffe8" opacity="0.7" />
+          <path d="M24 41 L44 41 L41 44.5 L27 44.5 Z" fill="#ffd87a" />
+          <rect x="32.2" y="44.5" width="3.6" height="9.5" rx="1.5" fill="#ffd87a" />
+        </svg>
+      </div>
+      <div class="fr-loader-badge">PixelCore 像素光影版</div>
+      <h1 class="fr-loader-title">凡人修仙传：青元剑诀</h1>
+      <div class="fr-loader-track">
+        <div class="fr-loader-fill" id="fr-loader-fill"></div>
+      </div>
+      <div class="fr-loader-meta">
+        <span id="fr-loader-stage">正在开启灵阵，准备加载…</span>
+        <span class="fr-loader-pct" id="fr-loader-pct">5%</span>
+      </div>
+      <p class="fr-loader-tip">纯程序化四域像素山河实时烘焙中，请稍候片刻</p>
+      <div class="fr-loader-error" id="fr-loader-error" hidden></div>
+    </div>
+  </div>
   <pre id="err"></pre>
   <script>
-    addEventListener('error', (e) => {
-      const el = document.getElementById('err');
-      if (el) el.textContent = String(e.message || e);
-    });
-    addEventListener('unhandledrejection', (e) => {
-      const el = document.getElementById('err');
-      if (el) el.textContent = String((e.reason && e.reason.stack) || e.reason);
-    });
+    (function () {
+      const qs = new URLSearchParams(location.search);
+      const loader = document.getElementById('fr-loader');
+      if (loader && (qs.get('demo') === '1' || qs.get('nohud') === '1' || navigator.webdriver === true)) {
+        loader.hidden = true;
+      }
+      function showErr(msg) {
+        const el = document.getElementById('err');
+        if (el) el.textContent = msg;
+        const lerr = document.getElementById('fr-loader-error');
+        const st = document.getElementById('fr-loader-stage');
+        if (lerr) { lerr.textContent = msg; lerr.hidden = false; }
+        if (st) st.textContent = '初始化遇到异常';
+      }
+      addEventListener('error', (e) => showErr(String(e.message || e)));
+      addEventListener('unhandledrejection', (e) => showErr(String((e.reason && e.reason.stack) || e.reason)));
+    })();
   </script>
   <script type="module" src="./main.js"></script>
 </body>
