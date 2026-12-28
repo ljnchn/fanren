@@ -7,3 +7,8 @@ dist/
 Thumbs.db
 .env
 .env.*
+shots/
+out/
+.t0
+.round*
+.px-*
