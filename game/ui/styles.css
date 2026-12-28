@@ -1,0 +1,378 @@
+/* 《凡人修仙传：青元剑诀》国风水墨青绿金箔叠加 HUD */
+.fr-hud {
+  position: fixed;
+  inset: 0;
+  font-family: 'PingFang SC', 'Noto Serif SC', 'Microsoft YaHei', serif;
+  color: #e6f2ea;
+  pointer-events: none;
+}
+
+.fr-panel {
+  background: linear-gradient(155deg, rgba(10, 22, 26, 0.84), rgba(14, 30, 32, 0.72));
+  border: 1px solid rgba(134, 212, 184, 0.35);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 232, 172, 0.16);
+  border-radius: 6px;
+  backdrop-filter: blur(4px);
+  pointer-events: auto;
+}
+
+.fr-status-card {
+  position: fixed;
+  top: 14px;
+  left: 14px;
+  width: 228px;
+  padding: 10px 12px;
+}
+
+.fr-row-between {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.fr-name {
+  font-weight: 700;
+  font-size: 14px;
+  color: #f4f9f0;
+}
+
+.fr-realm {
+  margin-left: 6px;
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: rgba(94, 240, 180, 0.16);
+  border: 1px solid rgba(94, 240, 180, 0.45);
+  color: #7df5c4;
+}
+
+.fr-swords {
+  font-size: 11px;
+  color: #ffd87a;
+}
+
+.fr-bar-wrap {
+  position: relative;
+  height: 15px;
+  margin-top: 6px;
+  background: rgba(5, 12, 14, 0.8);
+  border: 1px solid rgba(160, 210, 195, 0.22);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.fr-bar-wrap span {
+  position: relative;
+  z-index: 2;
+  display: block;
+  text-align: center;
+  font-size: 10px;
+  line-height: 15px;
+  text-shadow: 0 1px 2px #000;
+}
+
+.fr-bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  transition: width 80ms linear;
+}
+
+.fr-hp { background: linear-gradient(90deg, #a62038, #e6425e); }
+.fr-mp { background: linear-gradient(90deg, #1b6d82, #4ecae0); }
+.fr-qi { background: linear-gradient(90deg, #1c7a56, #56e8a8); }
+
+.fr-actions-mini {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.fr-btn {
+  flex: 1;
+  padding: 4px 6px;
+  font-size: 11px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 224, 140, 0.35);
+  background: rgba(18, 36, 38, 0.85);
+  color: #e8f5ec;
+  cursor: pointer;
+}
+
+.fr-btn:hover { background: rgba(34, 66, 68, 0.92); }
+.fr-btn-gold.is-ready {
+  border-color: #ffd866;
+  box-shadow: 0 0 10px rgba(255, 216, 102, 0.5);
+  color: #fff3c0;
+}
+
+.fr-top-center {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.fr-zone-pill {
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(10, 22, 26, 0.78);
+  border: 1px solid rgba(255, 220, 140, 0.35);
+  font-size: 12px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.fr-zone-sub { color: #7df5c4; font-size: 11px; }
+
+.fr-boss-box {
+  width: 320px;
+  padding: 8px 12px;
+  background: rgba(24, 8, 14, 0.86);
+  border: 1px solid rgba(255, 76, 106, 0.6);
+  border-radius: 6px;
+}
+
+.fr-boss-name { font-size: 13px; font-weight: 700; color: #ff9eaa; }
+.fr-boss-phase { font-size: 11px; color: #ffd670; }
+.fr-bar-boss { height: 17px; }
+.fr-boss-fill { background: linear-gradient(90deg, #8c1228, #ff3e5e); }
+
+.fr-top-right {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+}
+
+.fr-map-card {
+  width: 214px;
+  padding: 9px 11px;
+}
+
+.fr-mini-title { font-size: 11px; color: #b8dbd0; }
+.fr-mini-btns { display: flex; gap: 4px; }
+.fr-icon-btn {
+  width: 22px;
+  height: 22px;
+  font-size: 11px;
+  border-radius: 4px;
+  border: 1px solid rgba(140, 210, 185, 0.35);
+  background: rgba(12, 28, 30, 0.85);
+  color: #e6f5ec;
+  cursor: pointer;
+}
+
+.fr-minimap {
+  position: relative;
+  display: flex;
+  height: 12px;
+  margin-top: 7px;
+  border-radius: 3px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 232, 168, 0.3);
+}
+
+.fr-map-seg { flex: 1; }
+.fr-map-seg.z1 { background: #7f9486; }
+.fr-map-seg.z2 { background: #376e50; }
+.fr-map-seg.z3 { background: #267880; }
+.fr-map-seg.z4 { background: #642436; }
+
+.fr-map-dot {
+  position: absolute;
+  top: 1px;
+  width: 6px;
+  height: 10px;
+  margin-left: -3px;
+  background: #fff2a8;
+  box-shadow: 0 0 6px #5ef0b4;
+  border-radius: 2px;
+}
+
+.fr-quest-box {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(140, 210, 185, 0.18);
+  font-size: 11px;
+}
+.fr-q-title { color: #ffe08a; font-weight: 600; }
+.fr-q-prog { color: #a8d8c8; margin-top: 2px; }
+
+.fr-interact-pill {
+  position: fixed;
+  bottom: 78px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(10, 28, 28, 0.9);
+  border: 1px solid #5ef0b4;
+  color: #c8ffe8;
+  font-size: 12px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.fr-bottom-bar {
+  position: fixed;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.fr-skills {
+  display: flex;
+  gap: 6px;
+}
+
+.fr-skill-slot {
+  position: relative;
+  width: 56px;
+  height: 50px;
+  border-radius: 6px;
+  border: 1px solid var(--accent, #5ef0b4);
+  background: rgba(10, 22, 26, 0.86);
+  color: #eef9f2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  padding: 2px;
+}
+
+.fr-skill-slot:hover { background: rgba(24, 48, 52, 0.94); }
+.fr-skill-slot.is-cd { opacity: 0.55; }
+.fr-sk-key { font-size: 9px; color: var(--accent, #ffd87a); }
+.fr-sk-name { font-size: 11px; font-weight: 600; margin-top: 2px; }
+.fr-sk-cd {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff2a8;
+  text-shadow: 0 1px 3px #000;
+}
+
+.fr-mode-btn {
+  height: 44px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(140, 212, 188, 0.4);
+  background: rgba(10, 22, 26, 0.85);
+  color: #d6f2e8;
+  font-size: 11px;
+  cursor: pointer;
+}
+.fr-mode-btn.is-active {
+  border-color: #ffd866;
+  background: rgba(46, 78, 66, 0.92);
+  color: #fff2b2;
+}
+
+.fr-toasts {
+  position: fixed;
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.fr-toast {
+  padding: 6px 14px;
+  border-radius: 5px;
+  font-size: 12px;
+  background: rgba(10, 22, 26, 0.9);
+  border: 1px solid rgba(134, 212, 184, 0.45);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+.fr-toast.tone-realm { border-color: #ffd866; color: #fff0b8; }
+.fr-toast.tone-success { border-color: #5ef0b4; color: #c8ffe8; }
+.fr-toast.tone-warning { border-color: #f0ae32; color: #ffe5a8; }
+.fr-toast.tone-danger { border-color: #ff4b6e; color: #ffc0cc; }
+
+.fr-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(6, 14, 18, 0.62);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  z-index: 30;
+}
+.fr-modal[hidden] { display: none; }
+
+.fr-modal-card {
+  width: min(480px, 90vw);
+  padding: 24px 28px;
+  border-radius: 10px;
+  background: linear-gradient(160deg, rgba(12, 26, 30, 0.94), rgba(16, 34, 34, 0.92));
+  border: 1px solid rgba(255, 216, 112, 0.5);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65);
+  text-align: center;
+}
+
+.fr-seal {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(94, 240, 180, 0.5);
+  color: #7df5c4;
+  font-size: 11px;
+  margin-bottom: 8px;
+}
+
+.fr-modal-card h1, .fr-modal-card h2 {
+  margin: 4px 0 10px;
+  color: #ffeaad;
+  letter-spacing: 2px;
+}
+
+.fr-modal-desc {
+  font-size: 13px;
+  line-height: 1.7;
+  color: #cbe2d8;
+  margin: 0 0 16px;
+}
+
+.fr-key-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  text-align: left;
+  font-size: 11px;
+  padding: 10px 12px;
+  background: rgba(6, 14, 18, 0.65);
+  border-radius: 6px;
+  margin-bottom: 18px;
+}
+.fr-key-grid b { color: #ffd87a; }
+
+.fr-start-btn {
+  padding: 10px 32px;
+  border-radius: 6px;
+  border: 1px solid #ffd866;
+  background: linear-gradient(135deg, #256e5c, #1a4d4c);
+  color: #fff6d2;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  cursor: pointer;
+}
+.fr-start-btn:hover { background: linear-gradient(135deg, #2e8a72, #226460); }
